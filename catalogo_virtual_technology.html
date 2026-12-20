@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>Catálogo | Virtual Technology</title>
+<style>
+:root{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#172033;background:#f4f6fa}
+*{box-sizing:border-box}body{margin:0}.top{background:#101827;color:white;padding:27px 16px 23px;text-align:center}
+.brand{font-size:25px;font-weight:850;letter-spacing:.2px}.sub{font-size:13px;color:#c8d1df;margin-top:6px}
+main{max-width:1050px;margin:0 auto;padding:18px 14px 40px}
+.state{font-size:13px;color:#66758b;text-align:center;margin:6px 0 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:13px}
+.card{background:#fff;border:1px solid #e7ebf2;border-radius:15px;overflow:hidden;box-shadow:0 3px 12px #1720330a}
+.photo{width:100%;aspect-ratio:1/1;background:#edf1f6;display:grid;place-items:center;overflow:hidden;position:relative}
+.photo img{width:100%;height:100%;object-fit:cover;display:block}.no-photo{font-size:12px;color:#8491a5}
+.price{font-size:19px;font-weight:850;text-align:center;padding:13px 8px 14px;color:#132b50;font-variant-numeric:tabular-nums}
+.sold{position:absolute;inset:0;background:#1118279c;display:grid;place-items:center}
+.sold span{background:#fff;color:#b42318;font-weight:900;letter-spacing:.7px;padding:9px 13px;border-radius:8px;font-size:14px}
+.empty{background:white;border:1px dashed #cbd5e1;border-radius:14px;padding:28px 16px;text-align:center;color:#65748a}
+footer{text-align:center;color:#7a8799;font-size:11px;padding:20px 10px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:17px}.top{padding:34px 16px 28px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="brand">VIRTUAL TECHNOLOGY</div><div class="sub">Catálogo de productos</div></header>
+<main><div id="state" class="state">Cargando productos…</div><section id="catalog" class="grid"></section></main>
+<footer>Virtual Technology</footer>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const SUPABASE_URL='https://dqacaacqmvqztnnxwyto.supabase.co';
+const SUPABASE_KEY='sb_publishable_5vcl6cWbSM6tnJG7wtnVWw_X8Ru-dtx';
+const db=createClient(SUPABASE_URL,SUPABASE_KEY);
+const catalog=document.getElementById('catalog'),state=document.getElementById('state');
+const money=value=>new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(Number(value||0));
+function render(items){
+ if(!items.length){catalog.innerHTML='<div class="empty">No hay productos publicados en este momento.</div>';return}
+ catalog.innerHTML=items.map(p=>`<article class="card"><div class="photo">${p.image_url?`<img src="${String(p.image_url).replace(/&/g,'&amp;').replace(/"/g,'&quot;')}" alt="Producto" loading="lazy">`:'<span class="no-photo">Foto no disponible</span>'}${Number(p.stock||0)<=0?'<div class="sold"><span>AGOTADO</span></div>':''}</div><div class="price">${money(p.sale_price)}</div></article>`).join('');
+}
+async function load(){
+ state.textContent='Actualizando catálogo…';
+ const {data,error}=await db.from('public_catalog').select('id,image_url,sale_price,stock').order('id',{ascending:true});
+ if(error){state.textContent='No se pudo cargar el catálogo. Intenta actualizar la página.';console.error(error);return}
+ render(data||[]);
+ state.textContent=`${(data||[]).length} productos`;
+}
+await load();
+setInterval(load,30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+</script>
+</body></html>
